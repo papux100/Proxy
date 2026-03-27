@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proxy - Validación de Pagos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-indigo-900 via-gray-900 to-black min-h-screen flex items-center justify-center">
+
+  <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl shadow-2xl p-8 w-full max-w-md text-white">
+    <h1 class="text-3xl font-bold text-center mb-2 tracking-tight">💳 Pago Seguro</h1>
+    <p class="text-center text-gray-300 mb-6 text-sm">Proxy validando antes de cobrar</p>
+
+    <div class="space-y-4">
+      <div>
+        <label class="text-xs text-gray-400">Titular</label>
+        <input id="name" type="text" placeholder="Juan Pérez"
+          class="w-full mt-1 p-2 rounded-xl bg-white/90 text-black focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+
+      <div>
+        <label class="text-xs text-gray-400">Tarjeta</label>
+        <input id="card" type="text" placeholder="1234 5678 9012 3456"
+          class="w-full mt-1 p-2 rounded-xl bg-white/90 text-black focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+
+      <div class="flex gap-3">
+        <div class="w-1/2">
+          <label class="text-xs text-gray-400">Expiración</label>
+          <input id="expiry" type="text" placeholder="MM/AA"
+            class="w-full mt-1 p-2 rounded-xl bg-white/90 text-black focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        </div>
+
+        <div class="w-1/2">
+          <label class="text-xs text-gray-400">CVV</label>
+          <input id="cvv" type="text" placeholder="123"
+            class="w-full mt-1 p-2 rounded-xl bg-white/90 text-black focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        </div>
+      </div>
+
+      <div>
+        <label class="text-xs text-gray-400">Saldo disponible</label>
+        <input id="balance" type="number" placeholder="5000"
+          class="w-full mt-1 p-2 rounded-xl bg-white/90 text-black focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+
+      <div>
+        <label class="text-xs text-gray-400">Monto</label>
+        <input id="amount" type="number" placeholder="250"
+          class="w-full mt-1 p-2 rounded-xl bg-white/90 text-black focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+    </div>
+
+    <button onclick="processPayment()"
+      class="mt-6 w-full bg-indigo-500 hover:bg-indigo-400 active:scale-95 transition-all duration-150 py-2 rounded-xl font-semibold shadow-lg">
+      Pagar ahora
+    </button>
+
+    <div id="output"
+      class="mt-5 p-4 rounded-xl text-sm min-h-[60px] flex items-center justify-center text-center bg-white/10 border border-white/10">
+      Esperando acción...
+    </div>
+  </div>
+
+  <script>
+    class PaymentService {
+      pay(amount) {
+        return `✅ Pago procesado correctamente por $${amount}`;
+      }
+    }
+
+    class PaymentProxy {
+      constructor(user) {
+        this.user = user;
+        this.service = new PaymentService();
+      }
+
+      isCardExpired(expiry) {
+        const [month, year] = expiry.split("/").map(Number);
+        if (!month || !year) return true;
+
+        const now = new Date();
+        const currentYear = now.getFullYear() % 100;
+        const currentMonth = now.getMonth() + 1;
+
+        if (year < currentYear) return true;
+        if (year === currentYear && month < currentMonth) return true;
+
+        return false;
+      }
+
+      pay(amount) {
+        if (!this.user.name || !this.user.card || !this.user.cvv || !this.user.expiry) {
+          return "❌ Datos incompletos";
+        }
+
+        if (this.user.card.replace(/\s/g, '').length !== 16) {
+          return "❌ Tarjeta inválida";
+        }
+
+        if (this.user.cvv.length !== 3) {
+          return "❌ CVV inválido";
+        }
+
+        if (this.isCardExpired(this.user.expiry)) {
+          return "⛔ Tarjeta expirada";
+        }
+
+        if (this.user.balance < amount) {
+          return "⚠️ Saldo insuficiente";
+        }
+
+        if (amount > 1000) {
+          return "🚫 Pago bloqueado por seguridad";
+        }
+
+        return this.service.pay(amount);
+      }
+    }
+
+    function processPayment() {
+      const user = {
+        name: document.getElementById("name").value,
+        card: document.getElementById("card").value,
+        expiry: document.getElementById("expiry").value,
+        cvv: document.getElementById("cvv").value,
+        balance: parseFloat(document.getElementById("balance").value) || 0
+      };
+
+      const amount = parseFloat(document.getElementById("amount").value) || 0;
+
+      const proxy = new PaymentProxy(user);
+      const result = proxy.pay(amount);
+
+      document.getElementById("output").innerText = result;
+    }
+  </script>
+
+</body>
+</html>
